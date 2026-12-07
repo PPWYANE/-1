@@ -8,6 +8,7 @@ __pycache__/
 
 # 桌面打包二进制产物（体积大，可随时用 tools/build_exe.py 重新生成）
 dist/pc/
+成品/pc/
 
 # 系统垃圾文件
 Thumbs.db

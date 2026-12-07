@@ -16,21 +16,9 @@ ASSETS = os.path.join(ROOT, "game", "assets")
 REVIEW_DIR = os.path.join(ROOT, "动画验收")
 
 GROUPS = [
-    ("01_红龙娘_待机(8帧)",   "pet_dragon_idle",      8),
-    ("02_红龙娘_喷火(4帧)",   "pet_dragon_atk",       4),
-    ("03_红龙娘_行走(16帧)",  "enemy_dragon_red",    16),
-    ("04_蓝龙娘_待机(8帧)",   "pet_dragon_blue_idle", 8),
-    ("05_蓝龙娘_吐冰息(4帧)", "pet_dragon_blue_atk",  4),
-    ("06_蓝龙娘_行走(16帧)",  "enemy_dragon_blue",   16),
-    ("07_史莱姆_待机(4帧)",   "pet_slime_idle",       4),
-    ("08_史莱姆_攻击(4帧)",   "pet_slime_atk",        4),
-    ("09_猫娘_待机(4帧)",     "pet_cat_idle",         4),
-    ("10_猫娘_攻击(4帧)",     "pet_cat_atk",          4),
-    ("11_小恶魔_待机(4帧)",   "pet_devil_idle",       4),
-    ("12_小恶魔_攻击(4帧)",   "pet_devil_atk",        4),
-    ("13_蜘蛛娘_待机(4帧)",   "pet_spider_idle",      4),
-    ("14_蜘蛛娘_攻击(4帧)",   "pet_spider_atk",       4),
-    ("15_蜘蛛娘_行走(5帧)",   "enemy_spider",         5),
+    ("01_蓝龙娘_呼出寒气(4帧)",   "pet_dragon_blue_atk",    4),
+    ("02_蓝龙娘_寒气叠加层(4帧)", "pet_dragon_blue_breath", 4),
+    ("03_小恶魔_飞吻攻击(4帧)",   "pet_devil_atk",          4),
 ]
 
 try:
@@ -66,6 +54,11 @@ def make_grass_overview(folder_path, frame_files):
 
 def main():
     os.makedirs(REVIEW_DIR, exist_ok=True)
+    # 清理旧验收子目录，仅保留本次新做的动画
+    for entry in os.listdir(REVIEW_DIR):
+        p = os.path.join(REVIEW_DIR, entry)
+        if os.path.isdir(p):
+            shutil.rmtree(p)
     manifest = {}
     total = 0
     for folder_name, prefix, count in GROUPS:

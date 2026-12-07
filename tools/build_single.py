@@ -32,7 +32,7 @@ ROOT = Path(__file__).resolve().parent.parent
 GAME = ROOT / "game"
 ASSETS = GAME / "assets"
 SRC = GAME / "index.html"
-DIST = ROOT / "dist"
+DIST = ROOT / "成品"
 OUT = DIST / "幸存者原型.html"
 
 try:  # Windows 控制台默认 GBK，打印中文别崩

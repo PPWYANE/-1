@@ -28,7 +28,7 @@ import sys
 import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SRC_HTML = os.path.join(ROOT, "dist", "幸存者原型.html")
+SRC_HTML = os.path.join(ROOT, "成品", "幸存者原型.html")
 LAUNCHER = os.path.join(ROOT, "desktop", "launcher.py")
 HERO = os.path.join(ROOT, "game", "assets", "hero_idle.png")
 
@@ -36,7 +36,7 @@ BUILD = os.path.join(ROOT, "_build")            # 中间产物，构建完删掉
 STAGE = os.path.join(BUILD, "stage")
 ICON = os.path.join(BUILD, "icon.ico")
 APP_NAME = "SurvivorProto"                       # 内部用 ASCII 名，最后再改成中文
-OUT_DIR = os.path.join(ROOT, "dist", "pc")
+OUT_DIR = os.path.join(ROOT, "成品", "pc")
 OUT_NAME = "幸存者原型"
 
 

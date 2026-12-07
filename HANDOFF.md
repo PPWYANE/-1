@@ -1,7 +1,7 @@
 # HANDOFF — 幸存者 × 收服 原型（测试版）
 
-> 最后更新：2026-12-01（第 18 版：**素材可修 + 龙娘阴影定位 + 树影去描边**——① 新增 `tools/export_frames.py` / `apply_frames.py`，把游戏里在用的成品帧导出成单帧 PNG 供用户自己改，改完一条命令覆盖回游戏（不再碰 GIF）；② 敌人阴影不再钉在画布中心，改为按立绘**真实脚底接触带**定位（`measureFoot` + `FOOT_AVG`），并换成"落点影 + 接触影"两层硬贴图；③ 树/石阴影原来会变成"给树描一圈粗边"，根因是用整张投影画布的高度定位，已收窄到 0.62 宽 / 0.34 高并右移 16px。④ 新增 `?fast=` / `?force=` 两个截图调试参数。详见 §6.14）
-> 项目根目录：`E:\workbuddy`（**C 盘旧目录已清空，只剩 `.workbuddy` 项目数据，勿再使用**）
+> 最后更新：2026-12-08（**v0.36.0**——补齐 v0.20.0~v0.36.0 全部交接记录：双角色驯兽师系统、御三家+5只可收服稀有怪完整待机/攻击动画、无缝地图与主角置顶层、成品输出迁移至 `成品/`、蓝龙娘「呼出寒气+冰晶」、蜘蛛娘「蜘蛛网+落地减速网」、小恶魔「飞吻动画+爱心弹」。详见文末 §10）
+> 项目根目录：`E:\workbuddy`（**C 盘旧目录已清空，只剩 `.workbuddy` 项目数据，勿再使用**；GitHub 远端：`https://github.com/PPWYANE/-1.git`）
 
 ---
 
@@ -11,9 +11,9 @@
 2. `overview.md` → 一句话定位与设计意图
 3. `GDD-Skeleton.md` → 完整设计（fun hypothesis / pillars / 收服系统 / tuning 表）
 4. `PROCESS.md` → 版本演进 + 素材接入 SOP + 踩坑记录（想知道"为什么长这样"看这个）
-5. `game/index.html` → 全部游戏代码（单文件，**3281 行**，无构建、无依赖）
-6. `dist/幸存者原型.html` → **网页分发版**（素材已 base64 内嵌，双击即玩）
-7. `dist/pc/幸存者原型/幸存者原型.exe` → **桌面版（要发给朋友用这个文件夹，或整个 zip）**
+5. `game/index.html` → 全部游戏代码（单文件，约 **5500+ 行**，无构建、无依赖）
+6. `成品/幸存者原型.html` → **网页分发版**（素材已 base64 内嵌，双击即玩；`build_single.py` 输出至此）
+7. `成品/pc/幸存者原型/幸存者原型.exe` → **桌面版**（`build_exe.py --zip` 同步产出 `成品/pc/幸存者原型-win64.zip`）
 8. `desktop/launcher.py` → 桌面版启动器（WebView2 窗口壳，见 §6.10）
 9. `tools/build_exe.py` → 打包脚本（一条命令重建 exe）
 
@@ -1388,3 +1388,33 @@ headless Edge 里 `requestAnimationFrame` 基本不推进，`--virtual-time-budg
 > 素材改完必跑：`python tools/build_sprites.py` → `python tools/check_sprites.py`（应报"全部干净"）
 > → `python tools/export_check.py`（刷新 `抠图检查/`，用户按 01~34 编号逐帧验）。
 > 下一步我想做：<你的需求>。
+
+---
+
+## 10. 近期版本演进与当前架构（v0.20.0 → v0.36.0）
+
+> 约定：自 `v0.36.0` 起，**每次版本更新后同步追加一条记录到本节**，并递增 `game/index.html` 中的 `GAME_VERSION`。
+
+### 10.1 成品与工作流变更
+- **成品目录统一迁移至 `E:\workbuddy\成品\`**：
+  - 单文件网页版：`python tools/build_single.py` → `成品/幸存者原型.html`
+  - 桌面版（仅在用户要求时打包）：`python tools/build_exe.py --zip` → `成品/pc/幸存者原型/幸存者原型.exe` & `成品/pc/幸存者原型-win64.zip`
+  - 每次版本验收截图也统一保存在 `成品/`（如 `v035_无缝地图验收.png`、`v036_副宠特效验收.png`）。
+- **逐帧动画验收管线 `E:\workbuddy\动画验收\`**：
+  - `tools/export_review_frames.py`：清理旧目录并仅导出最新制作的动画单帧 + `_草地总览.png` + `_manifest.json`。
+  - `tools/apply_review_frames.py`：把用户手工修好的帧按 `1:1` 比例居中脚底对齐无损回写到 `game/assets/`（`normalize_to_128`，兼容修图软件自动裁切透明边距）。
+- **版本控制**：本地已初始化 Git，远端 `origin = https://github.com/PPWYANE/-1.git`；无头 Edge 截图统一用 `E:\workbuddy\_tmp\`（ASCII 路径）并在验收后清理，绝不往 C 盘写临时图。
+
+### 10.2 核心版本摘要（v0.20.0 ~ v0.36.0）
+- **v0.20.0**：重做大头 Q 版蜘蛛娘（`enemy_spider_0..4.png`）；全 6 族怪物头心水平对齐；无密集恐惧症顺滑泥土路（`sc_road_paint.png`）；100% 屏外刷怪（`pickOffscreenSpawn`）；首页版本号角标（`#verBadge`）。
+- **v0.21.0**：双角色架构（`CHARACTERS`：**驯兽师 `tamer`** + **冒险者（经典）`classic`** 完整保留原 7 把武器）；御三家主宠（水史莱姆远程穿透 / 红龙娘中程追踪 / 草猫娘近程高伤）+ 同色伴生武器（`TAMER_WEAPONS`）；稀有怪刷新（`RARE_POOL`）、1 HP 眩晕锁血与 1.5s 站圈收服 → **吞噬 / 收服** 二选一弹窗（`#rareChoicePanel`）。
+- **v0.22.0**：新增左键点击/按住拖动移动（`mouseTarget` + 地面涟漪，与 WASD 无缝切换）；主宠待机+攻击状态机（`PET_ANIM`）。
+- **v0.23.0 ~ v0.26.0**：在红龙娘原像素上直修待机/攻击帧；修复 `bakeSilhouetteShadow` 影子发灰问题；吞噬稀有怪（武器 < 3 把）可随机解锁经典 7 武器；御三家专属赛璐璐特效（水泡弹 `drawHydroProjectile`、烈焰火球 `drawSpinningFireball`、错峰 85ms 十字爪痕 `addCrossClawSlash`）与 0.52 透视贴地稀有怪契约法阵。
+- **v0.27.0 ~ v0.30.0**：修复蓝龙娘躯干抠空并清理全部宠物闭合白洞；补齐 5 只可收服稀有怪（史莱姆/猫娘/小恶魔/蜘蛛娘/蓝龙娘）的待机与攻击帧；修复史莱姆误追踪（`turnSpeed=0`）；重绘突出「火」与「球」的烈焰火球；放慢龙娘待机扇翅至 `5.2 fps` + 独立 `3.5–4.8s` 自然眨眼（`pet_dragon_idle_blink.png`）；实现红龙娘边走边喷火（`DECOUPLED_BREATH` 透明火焰叠加层 `pet_dragon_breath_0..3.png`）。
+- **v0.31.0 ~ v0.33.0**：清除地图边缘密林贴图（`sc_gr_tree_0..5.png`）的方形底边；蜘蛛娘拆分上下身实现边走边攻击（`SPLIT_WALK_ATK: { spider: 96 }`）；锁定史莱姆待机脚部；移除 `RARE_POOL` 的 `colorFilter`（仅御三家异色，收服怪物保持原怪配色）；导入用户精修 25 帧红龙娘/猫娘素材并用保肤色换色脚本（`tools/recolor_red_to_blue_dragon.py`）同步出 16 帧蓝龙娘行走动画。
+- **v0.34.0 ~ v0.35.0**：`drawSorted()` 强制主角永远在最上层（不被宠物遮挡）；`drawTerrain()` 改用世界坐标对齐双层无缝草地平铺 + 1px 分块重叠，彻底消除大地图草地拼接痕迹（`成品/v035_无缝地图验收.png`）。
+- **v0.36.0（当前版本）**：
+  - **蓝龙娘独立攻击动画 & 冰晶特效**：制作独立「呼出寒气」4 帧动画（闭眼轻呼雾气 + 冰晶星点，`pet_dragon_blue_atk_0..3.png` & `pet_dragon_blue_breath_0..3.png`，不再与红龙娘共用火焰形态）+ 多面体赛璐璐**冰晶弹**（`drawIceCrystalProjectile`、`pet_ice`）与六角冰晶溅射特效。
+  - **蜘蛛娘蜘蛛网特效**：手绘赛璐璐八角**蜘蛛网弹**（`drawSpiderWebProjectile`、`pet_web`）+ 命中后地面透视**蛛网束缚**特效（`web_snare`）。
+  - **小恶魔飞吻动画 & 爱心特效**：重做小恶魔 4 帧**飞吻攻击动画**（眨眼 Wink + 腮红 + 飞出玫粉爱心与闪星，`pet_devil_atk_0..3.png`）+ 赛璐璐**爱心弹**（`drawHeartProjectile`、`pet_heart`）与命中四散小爱心特效（`heart_burst`）。
+  - **验收目录刷新**：清空 `动画验收/` 旧目录，仅保留本次新做的 3 组动画；新增 `?autotest&showcase_v036=1` 同屏验收入口。

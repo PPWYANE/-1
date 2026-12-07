@@ -107,7 +107,7 @@
 <div id="menuOverlay" class="overlay">
   <h1>幸存者原型</h1>
   <div class="sub">可行性测试版 · WASD / 左键点击移动 · 自动攻击 · 双角色构筑 · 每5分钟Boss</div>
-  <div class="ver-badge" id="verBadge">v0.34.0</div>
+  <div class="ver-badge" id="verBadge">v0.35.0</div>
   <div class="stages" id="stageList"></div>
   <div class="sub" style="margin-top:36px;font-size:12px;color:#4a4a62">选关后先选角色 · 目标存活 15 分钟 · ESC 暂停</div>
 </div>
@@ -175,7 +175,7 @@
 // ============================================================
 // 配置
 // ============================================================
-const GAME_VERSION = "v0.34.0";
+const GAME_VERSION = "v0.36.0";
 const CFG = {
   TILE: 40, PLAYER_BASE_SPEED: 200, PLAYER_BASE_HP: 160,
   // 地图尺寸必须是场景地砖（128）的整数倍，否则边缘会出现半格
@@ -1268,28 +1268,26 @@ function drawChunkGround(g, map, x0, y0, w, h) {
   g.fillStyle = GRASS_BASE;
   g.fillRect(x0, y0, w, h);
 
-  // 2) 草砖：放大 1.6 倍 + 抖动 ±28 + 随机翻转。
-  //    放大是为了让相邻砖必然重叠（205 > 128+2*28），后画的整块压住前一块的边缘，
-  //    于是"砖边"这个视觉特征彻底消失，剩下一片连续颗粒。
-  const KS = 1.6, D = Math.round(S * KS), JD = 28;
+  // 2) 无缝世界坐标草地平铺（彻底替代旧版 1.6x 硬矩形贴块，消除所有砖边与暗痕）：
+  //    底层用 sc_grass_0 世界对齐平铺，上层叠加半透明且错位 (63,47) 的 sc_grass_1 打破周期感。
   const grass = map.grassImgs;
-  const tx0 = Math.floor((x0 - D) / S), tx1 = Math.floor((x0 + w + D) / S);
-  const ty0 = Math.floor((y0 - D) / S), ty1 = Math.floor((y0 + h + D) / S);
-  for (let ty = ty0; ty <= ty1; ty++) {
-    for (let tx = tx0; tx <= tx1; tx++) {
-      const img = grass[(whash(tx, ty, seed + 7) * grass.length) | 0] || grass[0];
-      if (!img || !img.width) continue;
-      const cx = tx * S + S / 2 + (whash(tx, ty, seed + 8) - 0.5) * JD * 2;
-      const cy = ty * S + S / 2 + (whash(tx, ty, seed + 9) - 0.5) * JD * 2;
-      drawFlipped(g, img, cx - D / 2, cy - D / 2, D, D, whash(tx, ty, seed + 10));
-    }
+  if (grass[0] && grass[0].width) {
+    g.fillStyle = worldPattern(g, grass[0]);
+    g.fillRect(x0, y0, w, h);
+  }
+  if (grass[1] && grass[1].width) {
+    g.save();
+    g.globalAlpha = 0.42;
+    g.translate(63, 47);
+    g.fillStyle = worldPattern(g, grass[1]);
+    g.fillRect(x0 - 63, y0 - 47, w, h);
+    g.restore();
   }
 
-  // 2.5) 补一层世界对齐的细颗粒：草砖被放大 1.6 倍后，砖里的颗粒也跟着变粗、变稀，
-  //      整片草会显得像塑料草坪。颗粒按世界坐标平铺，跨块连续，也不会引入 128 周期。
+  // 2.5) 补一层世界对齐的细颗粒：跨块连续无接缝
   if (map.grainTex) {
-    g.globalAlpha = 0.7;
-    g.fillStyle = worldPattern(g, map.grainTex, x0, y0);
+    g.globalAlpha = 0.52;
+    g.fillStyle = worldPattern(g, map.grainTex);
     g.fillRect(x0, y0, w, h);
     g.globalAlpha = 1;
   }
@@ -1328,6 +1326,8 @@ function drawChunkGround(g, map, x0, y0, w, h) {
   // 3) 外圈密林砖：世界坐标噪声决定边界（不再是整齐的格子台阶），
   //    每块砖轻微抖动 ±14 + 随机翻转，露出的缝由底下的草兜住
   const FT = S, FJ = 14;
+  const tx0 = Math.floor((x0 - FT) / FT), tx1 = Math.floor((x0 + w + FT) / FT);
+  const ty0 = Math.floor((y0 - FT) / FT), ty1 = Math.floor((y0 + h + FT) / FT);
   for (let ty = ty0 - 1; ty <= ty1 + 1; ty++) {
     for (let tx = tx0 - 1; tx <= tx1 + 1; tx++) {
       const cx = tx * FT + FT / 2, cy = ty * FT + FT / 2;
@@ -2229,6 +2229,233 @@ function drawSpinningFireball(ctx, p) {
   ctx.restore();
 }
 
+function drawIceCrystalProjectile(ctx, p) {
+  // 蓝龙娘专属：多面体赛璐璐寒冰晶枪 + 霜雾微光 + 拖尾碎冰晶
+  const now = performance.now() / 1000;
+  const seed = p._seed || 0;
+  const moveAng = Math.atan2(p.vy, p.vx);
+  const pulse = 0.94 + 0.06 * Math.sin(now * 14 + seed);
+
+  ctx.save();
+  ctx.translate(p.x, p.y);
+  ctx.rotate(moveAng);
+  ctx.scale(pulse, pulse);
+
+  // 1) 柔和冰蓝寒雾光晕
+  const halo = ctx.createRadialGradient(0, 0, 2, 0, 0, 21);
+  halo.addColorStop(0, "rgba(186,230,253,0.44)");
+  halo.addColorStop(0.55, "rgba(56,189,248,0.18)");
+  halo.addColorStop(1, "rgba(56,189,248,0)");
+  ctx.fillStyle = halo;
+  ctx.beginPath();
+  ctx.arc(0, 0, 21, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 2) 尾部 2 颗漂浮碎冰晶（带深蓝细描边）
+  for (let i = 0; i < 2; i++) {
+    const sx = -15 - i * 7 + Math.sin(now * 14 + seed + i * 2.1) * 1.6;
+    const sy = (i === 0 ? -5.2 : 5.0) + Math.cos(now * 12 + seed + i) * 1.4;
+    const sr = i === 0 ? 3.2 : 2.5;
+    ctx.fillStyle = i === 0 ? "#e0f2fe" : "#7dd3fc";
+    ctx.strokeStyle = "#0c4a6e";
+    ctx.lineWidth = 0.95;
+    ctx.beginPath();
+    ctx.moveTo(sx + sr * 1.3, sy);
+    ctx.lineTo(sx, sy - sr * 0.78);
+    ctx.lineTo(sx - sr * 1.1, sy);
+    ctx.lineTo(sx, sy + sr * 0.78);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // 3) 主体多面体冰晶（六边菱形切面 + 赛璐璐明暗）
+  ctx.beginPath();
+  ctx.moveTo(14.5, 0);
+  ctx.lineTo(3.5, -6.2);
+  ctx.lineTo(-9.5, -4.0);
+  ctx.lineTo(-13.5, 0);
+  ctx.lineTo(-9.5, 4.0);
+  ctx.lineTo(3.5, 6.2);
+  ctx.closePath();
+  const grad = ctx.createLinearGradient(-12, -6, 13, 6);
+  grad.addColorStop(0, "#e0f2fe");
+  grad.addColorStop(0.45, "#7dd3fc");
+  grad.addColorStop(0.8, "#0ea5e9");
+  grad.addColorStop(1, "#0369a1");
+  ctx.fillStyle = grad;
+  ctx.strokeStyle = "#0c4a6e";
+  ctx.lineWidth = 1.5;
+  ctx.fill();
+  ctx.stroke();
+
+  // 上切面高光
+  ctx.fillStyle = "rgba(240,249,255,0.88)";
+  ctx.beginPath();
+  ctx.moveTo(12.2, -0.3);
+  ctx.lineTo(3.0, -5.0);
+  ctx.lineTo(-8.2, -3.1);
+  ctx.lineTo(1.5, -0.5);
+  ctx.closePath();
+  ctx.fill();
+
+  // 中央晶棱高光线
+  ctx.strokeStyle = "rgba(255,255,255,0.85)";
+  ctx.lineWidth = 1.1;
+  ctx.beginPath();
+  ctx.moveTo(-10.5, 0);
+  ctx.lineTo(12.0, 0);
+  ctx.moveTo(3.2, -5.2);
+  ctx.lineTo(1.5, 0);
+  ctx.lineTo(3.2, 5.2);
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+function drawSpiderWebProjectile(ctx, p) {
+  // 蜘蛛娘专属：手绘赛璐璐八角蛛网弹（暗紫描边 + 银白蛛丝 + 内凹弧环）
+  const now = performance.now() / 1000;
+  const seed = p._seed || 0;
+  const spin = now * 3.6 + seed;
+  const moveAng = Math.atan2(p.vy, p.vx);
+  const R = 13.5;
+
+  ctx.save();
+  ctx.translate(p.x, p.y);
+
+  // 1) 拖尾蛛丝丝缕
+  ctx.save();
+  ctx.rotate(moveAng + Math.PI);
+  ctx.strokeStyle = "rgba(233,213,255,0.58)";
+  ctx.lineWidth = 1.3;
+  for (let i = -1; i <= 1; i++) {
+    const wy = i * 4.6;
+    ctx.beginPath();
+    ctx.moveTo(4, wy);
+    ctx.quadraticCurveTo(13, wy + Math.sin(now * 16 + seed + i) * 2.4, 21 + Math.abs(i) * 2, wy * 0.65);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // 2) 旋转蛛网本体
+  ctx.rotate(spin);
+
+  // 柔和淡紫光晕底衬
+  ctx.fillStyle = "rgba(243,232,255,0.22)";
+  ctx.beginPath();
+  ctx.arc(0, 0, R * 0.96, 0, Math.PI * 2);
+  ctx.fill();
+
+  const spokes = 8;
+  const drawWebPaths = () => {
+    ctx.beginPath();
+    for (let i = 0; i < spokes; i++) {
+      const a = (i * Math.PI * 2) / spokes;
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos(a) * R, Math.sin(a) * R);
+    }
+    for (const ringR of [R * 0.48, R * 0.90]) {
+      for (let i = 0; i < spokes; i++) {
+        const a0 = (i * Math.PI * 2) / spokes;
+        const a1 = ((i + 1) * Math.PI * 2) / spokes;
+        const am = (a0 + a1) * 0.5;
+        ctx.moveTo(Math.cos(a0) * ringR, Math.sin(a0) * ringR);
+        ctx.quadraticCurveTo(Math.cos(am) * ringR * 0.78, Math.sin(am) * ringR * 0.78,
+                             Math.cos(a1) * ringR, Math.sin(a1) * ringR);
+      }
+    }
+    ctx.stroke();
+  };
+
+  // 外层深紫赛璐璐轮廓
+  ctx.strokeStyle = "#4c1d95";
+  ctx.lineWidth = 2.7;
+  ctx.lineCap = "round";
+  drawWebPaths();
+
+  // 内层珠光银白蛛丝
+  ctx.strokeStyle = "#f5f3ff";
+  ctx.lineWidth = 1.35;
+  drawWebPaths();
+
+  // 中心丝结高光
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath();
+  ctx.arc(0, 0, 2.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function drawHeartProjectile(ctx, p) {
+  // 小恶魔专属：飞吻赛璐璐玫粉爱心弹 + 柔光粉晕 + 闪星点缀
+  const now = performance.now() / 1000;
+  const seed = p._seed || 0;
+  const beat = 0.94 + 0.08 * Math.sin(now * 14 + seed);
+  const tilt = Math.sin(now * 8 + seed) * 0.16;
+
+  ctx.save();
+  ctx.translate(p.x, p.y);
+  ctx.rotate(tilt);
+  ctx.scale(beat, beat);
+
+  // 1) 柔和粉红光晕
+  const halo = ctx.createRadialGradient(0, 0, 2, 0, 0, 20);
+  halo.addColorStop(0, "rgba(244,114,182,0.42)");
+  halo.addColorStop(0.55, "rgba(236,72,153,0.18)");
+  halo.addColorStop(1, "rgba(236,72,153,0)");
+  ctx.fillStyle = halo;
+  ctx.beginPath();
+  ctx.arc(0, 0, 20, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 2) 赛璐璐立体爱心
+  const s = 10.5;
+  ctx.beginPath();
+  ctx.moveTo(0, s * 0.88);
+  ctx.bezierCurveTo(-s * 1.25, s * 0.15, -s * 1.18, -s * 0.95, 0, -s * 0.32);
+  ctx.bezierCurveTo(s * 1.18, -s * 0.95, s * 1.25, s * 0.15, 0, s * 0.88);
+  ctx.closePath();
+
+  const hGrad = ctx.createRadialGradient(-3.2, -3.0, 1.2, 0, 0, s * 1.2);
+  hGrad.addColorStop(0, "#fdf2f8");
+  hGrad.addColorStop(0.32, "#f9a8d4");
+  hGrad.addColorStop(0.72, "#ec4899");
+  hGrad.addColorStop(1, "#be185d");
+  ctx.fillStyle = hGrad;
+  ctx.strokeStyle = "#701a75";
+  ctx.lineWidth = 1.65;
+  ctx.fill();
+  ctx.stroke();
+
+  // 左上瓣高光椭圆
+  ctx.fillStyle = "rgba(255,255,255,0.88)";
+  ctx.beginPath();
+  ctx.ellipse(-3.8, -3.2, 2.6, 1.5, -0.55, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 周边 2 颗小四角星闪
+  const drawStar = (sx, sy, sr) => {
+    ctx.fillStyle = "#fff5f9";
+    ctx.beginPath();
+    ctx.moveTo(sx, sy - sr);
+    ctx.lineTo(sx + sr * 0.3, sy - sr * 0.3);
+    ctx.lineTo(sx + sr, sy);
+    ctx.lineTo(sx + sr * 0.3, sy + sr * 0.3);
+    ctx.lineTo(sx, sy + sr);
+    ctx.lineTo(sx - sr * 0.3, sy + sr * 0.3);
+    ctx.lineTo(sx - sr, sy);
+    ctx.lineTo(sx - sr * 0.3, sy - sr * 0.3);
+    ctx.closePath();
+    ctx.fill();
+  };
+  drawStar(10.5, -6.5 + Math.sin(now * 10 + seed) * 1.5, 3.4);
+  drawStar(-9.5, 6.0 + Math.cos(now * 11 + seed) * 1.4, 2.6);
+
+  ctx.restore();
+}
+
 const RARE_POOL = {
   slime: {
     name:"稀有水灵史莱姆", icon:"💧", sprite:"slime", animKey:"slime", size:50, color:"#67e8f9",
@@ -2241,9 +2468,9 @@ const RARE_POOL = {
     role:"近战扑击", attackType:"melee", range:175, baseDmg:28, baseCd:0.82,
   },
   devil: {
-    name:"稀有暗焰小恶魔", icon:"🔥", sprite:"devil", animKey:"devil", size:66, color:"#c084fc",
+    name:"稀有暗焰小恶魔", icon:"💋", sprite:"devil", animKey:"devil", size:66, color:"#f472b6",
     colorFilter:"", weaponId:"tamer_fire",
-    role:"中程暗焰弹", attackType:"mid", range:350, baseDmg:22, baseCd:1.05,
+    role:"中程飞吻爱心弹", attackType:"mid", range:350, baseDmg:22, baseCd:1.05,
   },
   spider: {
     name:"稀有织网蜘蛛娘", icon:"🕸️", sprite:"spider", animKey:"spider", size:76, color:"#a78bfa",
@@ -3038,7 +3265,7 @@ class TamerPet {
     for (let i=0;i<count;i++) {
       const a = ang + (i - (count - 1) / 2) * 0.14;
       const speed = type === "ranged" ? 500 : (type === "web" ? 360 : 370);
-      const kind = type === "ranged" ? "pet_water" : (type === "web" ? "pet_web" : (type === "ice" ? "pet_ice" : "pet_fire"));
+      const kind = type === "ranged" ? "pet_water" : (type === "web" ? "pet_web" : (type === "ice" ? "pet_ice" : (this.animKey === "devil" ? "pet_heart" : "pet_fire")));
       game.projectiles.push({
         x:sx, y:sy, vx:Math.cos(a)*speed, vy:Math.sin(a)*speed,
         dmg:this.effDmg(p), life:type === "ranged" ? 1.15 : 1.45, r:6,
@@ -3486,21 +3713,27 @@ class Game {
       p.x += p.vx*dt; p.y += p.vy*dt; p.life -= dt;
       const hydroShot = p.kind === "tamer_water" || p.kind === "pet_water";
       const fireShot = p.kind === "tamer_fire" || p.kind === "pet_fire";
-      if ((hydroShot || fireShot) && p.life > 0) {
+      const iceShot = p.kind === "pet_ice";
+      const heartShot = p.kind === "pet_heart";
+      if ((hydroShot || fireShot || iceShot || heartShot) && p.life > 0) {
         p._fxTimer = (p._fxTimer || 0) - dt;
         if (p._fxTimer <= 0) {
-          p._fxTimer = hydroShot ? 0.055 + Math.random() * 0.045 : 0.035 + Math.random() * 0.03;
+          p._fxTimer = hydroShot ? 0.055 + Math.random() * 0.045 : (iceShot || heartShot ? 0.05 + Math.random() * 0.04 : 0.035 + Math.random() * 0.03);
           const speed = Math.hypot(p.vx, p.vy) || 1;
-          const bx = p.x - p.vx / speed * (hydroShot ? 24 : 8);
-          const by = p.y - p.vy / speed * (hydroShot ? 24 : 8);
+          const bx = p.x - p.vx / speed * (hydroShot ? 24 : 10);
+          const by = p.y - p.vy / speed * (hydroShot ? 24 : 10);
+          const pColor = hydroShot ? "#7dd3fc"
+            : (iceShot ? (Math.random() < 0.5 ? "#e0f2fe" : "#38bdf8")
+            : (heartShot ? (Math.random() < 0.5 ? "#f9a8d4" : "#ec4899")
+            : (Math.random() < 0.5 ? "#fb923c" : "#ef4444")));
           this.particles.push({
             x: bx + (Math.random() - 0.5) * 8,
             y: by + (Math.random() - 0.5) * 6,
             vx: -p.vx * (hydroShot ? 0.035 : 0.018) + (Math.random() - 0.5) * 24,
-            vy: -p.vy * (hydroShot ? 0.035 : 0.018) + (Math.random() - 0.5) * 24 - (hydroShot ? 5 : 16),
-            life: hydroShot ? 0.3 + Math.random() * 0.22 : 0.22 + Math.random() * 0.16,
-            r: hydroShot ? 1 + Math.random() * 1.3 : 1.2 + Math.random() * 1.7,
-            color: hydroShot ? "#7dd3fc" : (Math.random() < 0.5 ? "#fb923c" : "#ef4444"),
+            vy: -p.vy * (hydroShot ? 0.035 : 0.018) + (Math.random() - 0.5) * 24 - (hydroShot ? 5 : 14),
+            life: hydroShot ? 0.3 + Math.random() * 0.22 : 0.24 + Math.random() * 0.16,
+            r: hydroShot ? 1 + Math.random() * 1.3 : 1.2 + Math.random() * 1.6,
+            color: pColor,
           });
         }
       }
@@ -3518,11 +3751,17 @@ class Game {
             this.effects.push({
               kind:"explosion", x:p.x, y:p.y, r:p.splashR, life:0.3, maxLife:0.3, color:p.color,
               flame:p.kind === "tamer_fire" || p.kind === "pet_fire",
+              ice:p.kind === "pet_ice",
             });
             p.life = 0; break;
           } else {
             damageEnemy(e, p.dmg, this);
             if (p.slow && !e.dead) { e.slowTimer = p.slowTime || 2; e.slowMul = 1 - p.slow; }
+            if (p.kind === "pet_web") {
+              this.effects.push({ kind:"web_snare", x:e.x, y:e.y + e.r * 0.2, r:Math.max(20, e.r + 8), life:0.85, maxLife:0.85 });
+            } else if (p.kind === "pet_heart") {
+              this.effects.push({ kind:"heart_burst", x:p.x, y:p.y, life:0.42, maxLife:0.42 });
+            }
             p.hit.add(e);
             if (p.pierce != null && p.hit.size > p.pierce) p.life = 0;
           }
@@ -3858,7 +4097,10 @@ class Game {
     for (const p of this.projectiles) {
       const hydroShot = p.kind === "tamer_water" || p.kind === "pet_water";
       const fireShot = p.kind === "tamer_fire" || p.kind === "pet_fire";
-      if (p.trail && !hydroShot && !fireShot) {
+      const iceShot = p.kind === "pet_ice";
+      const webShot = p.kind === "pet_web";
+      const heartShot = p.kind === "pet_heart";
+      if (p.trail && !hydroShot && !fireShot && !iceShot && !webShot && !heartShot) {
         const sp = Math.hypot(p.vx, p.vy) || 1;
         ctx.strokeStyle = p.color; ctx.globalAlpha = 0.42; ctx.lineWidth = Math.max(2, p.r);
         ctx.beginPath(); ctx.moveTo(p.x, p.y);
@@ -3869,6 +4111,12 @@ class Game {
         drawHydroProjectile(ctx, p);
       } else if (fireShot) {
         drawSpinningFireball(ctx, p);
+      } else if (iceShot) {
+        drawIceCrystalProjectile(ctx, p);
+      } else if (webShot) {
+        drawSpiderWebProjectile(ctx, p);
+      } else if (heartShot) {
+        drawHeartProjectile(ctx, p);
       } else {
         ctx.fillStyle = p.color; ctx.shadowColor=p.color; ctx.shadowBlur=6;
         ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI*2); ctx.fill(); ctx.shadowBlur=0;
@@ -3993,6 +4241,77 @@ class Game {
           }
           ctx.restore();
         }
+        if (ef.ice) {
+          const t = 1 - ef.life / (ef.maxLife || 0.3);
+          ctx.save();
+          ctx.translate(ef.x, ef.y);
+          ctx.strokeStyle = "#e0f2fe";
+          ctx.lineWidth = Math.max(1.2, 2.8 * (1 - t));
+          ctx.globalAlpha = Math.max(0, 1 - t) * 0.92;
+          const sr = ef.r * (0.45 + t * 0.65);
+          for (let i = 0; i < 6; i++) {
+            const a = i * Math.PI / 3 + t * 0.25;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(Math.cos(a) * sr, Math.sin(a) * sr);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+      }
+      if (ef.kind === "web_snare") {
+        const fade = Math.min(1, ef.life / (ef.maxLife || 0.85) * 1.4);
+        ctx.save();
+        ctx.translate(ef.x, ef.y);
+        ctx.scale(1, 0.62);
+        ctx.globalAlpha = fade * 0.82;
+        const R = ef.r;
+        const drawSnare = () => {
+          ctx.beginPath();
+          for (let i = 0; i < 8; i++) {
+            const a = i * Math.PI / 4;
+            ctx.moveTo(0, 0);
+            ctx.lineTo(Math.cos(a) * R, Math.sin(a) * R);
+          }
+          for (const rr of [R * 0.48, R * 0.88]) {
+            for (let i = 0; i < 8; i++) {
+              const a0 = i * Math.PI / 4, a1 = (i + 1) * Math.PI / 4, am = (a0 + a1) * 0.5;
+              ctx.moveTo(Math.cos(a0) * rr, Math.sin(a0) * rr);
+              ctx.quadraticCurveTo(Math.cos(am) * rr * 0.78, Math.sin(am) * rr * 0.78,
+                                   Math.cos(a1) * rr, Math.sin(a1) * rr);
+            }
+          }
+          ctx.stroke();
+        };
+        ctx.strokeStyle = "#4c1d95"; ctx.lineWidth = 2.6; drawSnare();
+        ctx.strokeStyle = "#f5f3ff"; ctx.lineWidth = 1.25; drawSnare();
+        ctx.restore();
+      }
+      if (ef.kind === "heart_burst") {
+        const t = 1 - ef.life / (ef.maxLife || 0.42);
+        ctx.save();
+        ctx.translate(ef.x, ef.y);
+        ctx.globalAlpha = Math.max(0, 1 - t);
+        for (let i = 0; i < 4; i++) {
+          const a = i * Math.PI / 2 + 0.55;
+          const dist = 6 + t * 22;
+          const hx = Math.cos(a) * dist, hy = Math.sin(a) * dist - t * 8;
+          const hs = 4.8 * (1 - t * 0.45);
+          ctx.save();
+          ctx.translate(hx, hy);
+          ctx.beginPath();
+          ctx.moveTo(0, hs * 0.85);
+          ctx.bezierCurveTo(-hs * 1.2, hs * 0.15, -hs * 1.15, -hs * 0.9, 0, -hs * 0.3);
+          ctx.bezierCurveTo(hs * 1.15, -hs * 0.9, hs * 1.2, hs * 0.15, 0, hs * 0.85);
+          ctx.closePath();
+          ctx.fillStyle = i % 2 === 0 ? "#f472b6" : "#fbcfe8";
+          ctx.strokeStyle = "#701a75";
+          ctx.lineWidth = 1.0;
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+        ctx.restore();
       }
       if (ef.kind==="magnetRing") {
         const prog = 1 - ef.life/1.0;
@@ -4190,9 +4509,11 @@ class Game {
       // 如果整块连边距一起贴上去、相邻块再互相覆盖，后贴的那块边缘恰好是脏的，
       // 交界处就会露出一条笔直的明暗断差 —— 看起来就是"接缝"。
       // 所以：内区按源矩形裁出来、精确铺到 ck.x/ck.y 上，不做重叠。
+      // 多取 1px 已有烘焙重叠边距，彻底消除浮点相机坐标下相邻 1024px 分块交界处的 1px 抗锯齿细缝
+      const ov = 1;
       ctx.drawImage(ck.canvas,
-                    CHUNK_PAD, CHUNK_PAD, ck.w, ck.h,
-                    ck.x, ck.y, ck.w, ck.h);
+                    CHUNK_PAD - ov, CHUNK_PAD - ov, ck.w + ov * 2, ck.h + ov * 2,
+                    ck.x - ov, ck.y - ov, ck.w + ov * 2, ck.h + ov * 2);
     }
   }
 
@@ -4899,7 +5220,8 @@ if (location.search.includes("autotest")) {
   const stm = location.search.match(/stage=(\d)/);
   const params = new URLSearchParams(location.search);
   const showcaseV026 = params.get("showcase_v026") === "1";
-  const charId = showcaseV026 || params.get("char") === "tamer" ? "tamer" : "classic";
+  const showcaseV036 = params.get("showcase_v036") === "1";
+  const charId = showcaseV026 || showcaseV036 || params.get("char") === "tamer" ? "tamer" : "classic";
   game.start(location.search.includes("debugmode") || params.get("debugmode") !== null ? 3 : (stm ? +stm[1] : 0));
   game.confirmCharacter(charId);
   if (charId === "tamer") {
@@ -4971,6 +5293,41 @@ if (location.search.includes("autotest")) {
       x:game.player.x+118, y:game.player.y+18,
       ang:-Math.PI / 5, showcase:true,
     });
+    game.spawnTimer = 9999;
+    game.rareTimer = 9999;
+  }
+  if (showcaseV036) {
+    // 一次截图同时验收蓝龙娘呼出寒气+冰晶、蜘蛛娘蛛网弹+落地蛛网、小恶魔飞吻+爱心弹
+    game.enemies.length = 0;
+    game.projectiles.length = 0;
+    game.effects.length = 0;
+    game.particles.length = 0;
+    game.player.pets.length = 0;
+    const mkSub = (rareKind, ox, oy) => {
+      const pet = new TamerPet({ isStarter: false, kind: rareKind, game });
+      pet.x = game.player.x + ox;
+      pet.y = game.player.y + oy;
+      pet.facing = 1;
+      pet.animState = "atk";
+      pet.atkTimer = pet.atkDur * 0.56;
+      game.player.pets.push(pet);
+      return pet;
+    };
+    mkSub("dragon_blue", -140, -105);
+    mkSub("spider", -140, 25);
+    mkSub("devil", -140, 145);
+    game.projectiles.push(
+      { x:game.player.x-40, y:game.player.y-120, vx:220, vy:-12, dmg:1, life:20, r:6, hit:new Set(), color:"#60a5fa", kind:"pet_ice", _seed:1.1 },
+      { x:game.player.x+45, y:game.player.y-124, vx:220, vy:8, dmg:1, life:20, r:6, hit:new Set(), color:"#60a5fa", kind:"pet_ice", _seed:2.7 },
+      { x:game.player.x-42, y:game.player.y+12, vx:190, vy:-10, dmg:1, life:20, r:6, hit:new Set(), color:"#a78bfa", kind:"pet_web", _seed:3.3 },
+      { x:game.player.x+32, y:game.player.y+18, vx:190, vy:10, dmg:1, life:20, r:6, hit:new Set(), color:"#a78bfa", kind:"pet_web", _seed:4.9 },
+      { x:game.player.x-40, y:game.player.y+132, vx:210, vy:-6, dmg:1, life:20, r:6, hit:new Set(), color:"#f472b6", kind:"pet_heart", _seed:5.5 },
+      { x:game.player.x+44, y:game.player.y+128, vx:210, vy:6, dmg:1, life:20, r:6, hit:new Set(), color:"#f472b6", kind:"pet_heart", _seed:6.8 },
+    );
+    game.effects.push(
+      { kind:"web_snare", x:game.player.x+115, y:game.player.y+28, r:26, life:0.75, maxLife:0.85 },
+      { kind:"heart_burst", x:game.player.x+120, y:game.player.y+130, life:0.26, maxLife:0.42 },
+    );
     game.spawnTimer = 9999;
     game.rareTimer = 9999;
   }
