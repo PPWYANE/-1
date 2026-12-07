@@ -1,0 +1,10 @@
+# 临时与构建目录
+_tmp/
+_build/
+__pycache__/
+*.pyc
+*.spec
+抠图检查/
+
+# 桌面端打包二进制产物（随时可用 tools/build_exe.py 重新打包）
+dist/pc/
