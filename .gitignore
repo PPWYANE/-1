@@ -1,10 +1,15 @@
-# 临时与构建目录
+# 临时与构建中间文件
 _tmp/
 _build/
 __pycache__/
 *.pyc
+*.pyo
 *.spec
-抠图检查/
 
-# 桌面端打包二进制产物（随时可用 tools/build_exe.py 重新打包）
+# 桌面打包二进制产物（体积大，可随时用 tools/build_exe.py 重新生成）
 dist/pc/
+
+# 系统垃圾文件
+Thumbs.db
+Desktop.ini
+.DS_Store
