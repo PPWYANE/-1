@@ -21,7 +21,7 @@ GROUPS = [
     ("03_红龙娘_行走(16帧)",  "enemy_dragon_red",    16),
     ("04_蓝龙娘_待机(8帧)",   "pet_dragon_blue_idle", 8),
     ("05_蓝龙娘_吐冰息(4帧)", "pet_dragon_blue_atk",  4),
-    ("06_蓝龙娘_行走(21帧)",  "enemy_dragon_blue",   21),
+    ("06_蓝龙娘_行走(16帧)",  "enemy_dragon_blue",   16),
     ("07_史莱姆_待机(4帧)",   "pet_slime_idle",       4),
     ("08_史莱姆_攻击(4帧)",   "pet_slime_atk",        4),
     ("09_猫娘_待机(4帧)",     "pet_cat_idle",         4),

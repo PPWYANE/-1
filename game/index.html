@@ -107,7 +107,7 @@
 <div id="menuOverlay" class="overlay">
   <h1>幸存者原型</h1>
   <div class="sub">可行性测试版 · WASD / 左键点击移动 · 自动攻击 · 双角色构筑 · 每5分钟Boss</div>
-  <div class="ver-badge" id="verBadge">v0.32.0</div>
+  <div class="ver-badge" id="verBadge">v0.34.0</div>
   <div class="stages" id="stageList"></div>
   <div class="sub" style="margin-top:36px;font-size:12px;color:#4a4a62">选关后先选角色 · 目标存活 15 分钟 · ESC 暂停</div>
 </div>
@@ -175,7 +175,7 @@
 // ============================================================
 // 配置
 // ============================================================
-const GAME_VERSION = "v0.32.0";
+const GAME_VERSION = "v0.34.0";
 const CFG = {
   TILE: 40, PLAYER_BASE_SPEED: 200, PLAYER_BASE_HP: 160,
   // 地图尺寸必须是场景地砖（128）的整数倍，否则边缘会出现半格
@@ -1542,7 +1542,7 @@ function buildWorldMap(stage) {
 // ============================================================
 const ENEMY_SPR = {
   FRAMES: 6,            // 默认帧数（史莱姆 / 猫娘都是 6 帧）
-  FRAMES_BY: { spider: 5, dragon_blue: 21, dragon_red: 16 },
+  FRAMES_BY: { spider: 5, dragon_blue: 16, dragon_red: 16 },
   // 按种族覆盖播放速度（每秒推进多少帧）。缺省 9（≈111ms/帧）。
   // 龙娘原 GIF 都是 100ms/帧，按 9 播会慢 11%，跑动显得拖沓
   RATE: { devil: 9.5, spider: 9.5, dragon_blue: 10, dragon_red: 10 },
@@ -4212,7 +4212,6 @@ class Game {
       }
     }
     const p = this.player;
-    items.push({ y: p.y, k: 2, o: p });
     for (const pet of p.pets) items.push({ y: pet.y, k: 3, o: pet });
     items.sort((a, b) => a.y - b.y);
 
@@ -4226,8 +4225,6 @@ class Game {
         const k = SCENE.SCALE[d.size] || 1;
         const dw = d.img.width * k, dh = d.img.height * k;
         const dx = d.x - dw / 2, dy = d.y - dh;
-        // 挡在主角身前的树/石头变半透明：否则角色跑进树后整个人会"消失"，
-        // 玩家会以为自己被卡住了。这是俯视 2.5D 里必须补的一手。
         const occludes = (d.size === "tree" || d.size === "rock")
           && d.y > p.y + 6
           && Math.abs(d.x - p.x) < dw * 0.44 + 14
@@ -4237,18 +4234,16 @@ class Game {
         if (d.size === "tuft") ctx.globalAlpha = 0.55;
         ctx.drawImage(d.img, dx, dy, dw, dh);
         ctx.globalAlpha = 1;
-      } else if (it.k === 2) {
-        const pl = it.o;
-        if (HERO.loaded) this.drawHero(pl);
-        else {
-          // 素材未就绪（加载失败 / 走 file://）时退回圆点
-          ctx.fillStyle = pl.iframes>0 && Math.floor(pl.iframes*20)%2 ? "#fff" : "#4af";
-          ctx.shadowColor="#4af"; ctx.shadowBlur=12;
-          ctx.beginPath(); ctx.arc(pl.x, pl.y, pl.r, 0, Math.PI*2); ctx.fill(); ctx.shadowBlur=0;
-        }
       } else {
         this.drawPet(it.o);
       }
+    }
+    // 主角始终置顶绘制，确保永远在宠物、怪物与场景物件最上方，绝不被遮挡
+    if (HERO.loaded) this.drawHero(p);
+    else {
+      ctx.fillStyle = p.iframes>0 && Math.floor(p.iframes*20)%2 ? "#fff" : "#4af";
+      ctx.shadowColor="#4af"; ctx.shadowBlur=12;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI*2); ctx.fill(); ctx.shadowBlur=0;
     }
   }
 
