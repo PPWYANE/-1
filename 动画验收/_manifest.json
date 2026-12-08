@@ -1,14 +1,10 @@
 {
-  "01_蓝龙娘_呼出寒气(4帧)/01.png": "pet_dragon_blue_atk_0.png",
-  "01_蓝龙娘_呼出寒气(4帧)/02.png": "pet_dragon_blue_atk_1.png",
-  "01_蓝龙娘_呼出寒气(4帧)/03.png": "pet_dragon_blue_atk_2.png",
-  "01_蓝龙娘_呼出寒气(4帧)/04.png": "pet_dragon_blue_atk_3.png",
-  "02_蓝龙娘_寒气叠加层(4帧)/01.png": "pet_dragon_blue_breath_0.png",
-  "02_蓝龙娘_寒气叠加层(4帧)/02.png": "pet_dragon_blue_breath_1.png",
-  "02_蓝龙娘_寒气叠加层(4帧)/03.png": "pet_dragon_blue_breath_2.png",
-  "02_蓝龙娘_寒气叠加层(4帧)/04.png": "pet_dragon_blue_breath_3.png",
-  "03_小恶魔_飞吻攻击(4帧)/01.png": "pet_devil_atk_0.png",
-  "03_小恶魔_飞吻攻击(4帧)/02.png": "pet_devil_atk_1.png",
-  "03_小恶魔_飞吻攻击(4帧)/03.png": "pet_devil_atk_2.png",
-  "03_小恶魔_飞吻攻击(4帧)/04.png": "pet_devil_atk_3.png"
+  "01_灾厄Boss_血月冥镰莉莉丝(8帧)/01.png": "enemy_calamity_0.png",
+  "01_灾厄Boss_血月冥镰莉莉丝(8帧)/02.png": "enemy_calamity_1.png",
+  "01_灾厄Boss_血月冥镰莉莉丝(8帧)/03.png": "enemy_calamity_2.png",
+  "01_灾厄Boss_血月冥镰莉莉丝(8帧)/04.png": "enemy_calamity_3.png",
+  "01_灾厄Boss_血月冥镰莉莉丝(8帧)/05.png": "enemy_calamity_4.png",
+  "01_灾厄Boss_血月冥镰莉莉丝(8帧)/06.png": "enemy_calamity_5.png",
+  "01_灾厄Boss_血月冥镰莉莉丝(8帧)/07.png": "enemy_calamity_6.png",
+  "01_灾厄Boss_血月冥镰莉莉丝(8帧)/08.png": "enemy_calamity_7.png"
 }

@@ -16,9 +16,7 @@ ASSETS = os.path.join(ROOT, "game", "assets")
 REVIEW_DIR = os.path.join(ROOT, "动画验收")
 
 GROUPS = [
-    ("01_蓝龙娘_呼出寒气(4帧)",   "pet_dragon_blue_atk",    4),
-    ("02_蓝龙娘_寒气叠加层(4帧)", "pet_dragon_blue_breath", 4),
-    ("03_小恶魔_飞吻攻击(4帧)",   "pet_devil_atk",          4),
+    ("01_灾厄Boss_血月冥镰莉莉丝(8帧)", "enemy_calamity", 8),
 ]
 
 try:
