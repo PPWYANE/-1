@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>幸存者原型 · 音效独立试听台 v0.2（不改动游戏本体）</title>
+<style>
+  :root {
+    --bg: #171310;
+    --panel: #231c17;
+    --panel-2: #2d241d;
+    --border: #7a5c38;
+    --gold: #e8c47a;
+    --gold-dim: #b59457;
+    --text: #f3e8d2;
+    --muted: #b3a48c;
+    --water: #38bdf8;
+    --fire: #ff6b57;
+    --grass: #4ade80;
+    --hurt: #f472b6;
+    --gem: #a78bfa;
+    --boss: #dc2626;
+    --dragon-red: #ef4444;
+    --dragon-blue: #22d3ee;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 28px 20px 44px;
+    background: radial-gradient(circle at top, #281f18 0%, var(--bg) 68%);
+    color: var(--text);
+    font-family: "Microsoft YaHei", "PingFang SC", Georgia, serif;
+    min-height: 100vh;
+  }
+  .wrap {
+    max-width: 1020px;
+    margin: 0 auto;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 18px 22px;
+    background: linear-gradient(180deg, #2b221b, #1d1712);
+    border: 2px solid var(--border);
+    box-shadow: inset 0 0 0 1px rgba(232,196,122,0.18), 0 10px 28px rgba(0,0,0,0.45);
+    margin-bottom: 20px;
+  }
+  h1 {
+    margin: 0 0 4px;
+    font-size: 22px;
+    color: var(--gold);
+    letter-spacing: 1px;
+  }
+  .sub {
+    margin: 0;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .master-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: rgba(0,0,0,0.28);
+    padding: 10px 14px;
+    border: 1px solid rgba(232,196,122,0.3);
+  }
+  .master-bar label { font-size: 13px; color: var(--gold); }
+  .master-bar input[type="range"] { width: 120px; accent-color: var(--gold); }
+  .vol-num { font-size: 13px; min-width: 38px; text-align: right; color: var(--text); }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(305px, 1fr));
+    gap: 16px;
+  }
+  .card {
+    background: linear-gradient(180deg, var(--panel-2), var(--panel));
+    border: 1.5px solid var(--border);
+    box-shadow: inset 0 0 0 1px rgba(232,196,122,0.12), 0 6px 18px rgba(0,0,0,0.35);
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+  }
+  .card.updated {
+    border-color: #c89d52;
+    box-shadow: inset 0 0 0 1px rgba(232,196,122,0.28), 0 6px 20px rgba(0,0,0,0.45);
+  }
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    border-bottom: 1px solid rgba(232,196,122,0.18);
+    padding-bottom: 8px;
+  }
+  .card-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--gold);
+  }
+  .tag {
+    font-size: 11px;
+    padding: 2px 7px;
+    border: 1px solid rgba(232,196,122,0.35);
+    color: var(--muted);
+    background: rgba(0,0,0,0.25);
+    white-space: nowrap;
+  }
+  .tag.new {
+    border-color: #e8c47a;
+    color: #ffe8b0;
+    background: rgba(154,104,32,0.35);
+  }
+  .desc {
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: var(--muted);
+  }
+  .btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  button {
+    cursor: pointer;
+    border: 1.5px solid var(--border);
+    background: linear-gradient(180deg, #3c2f24, #281f17);
+    color: var(--text);
+    padding: 8px 13px;
+    font-size: 13px;
+    font-weight: 600;
+    transition: transform 0.06s, filter 0.12s, border-color 0.12s;
+  }
+  button:hover { filter: brightness(1.16); border-color: var(--gold); }
+  button:active { transform: translateY(1px) scale(0.985); }
+  button.primary {
+    border-color: var(--gold);
+    background: linear-gradient(180deg, #5d4425, #3b2a16);
+    color: #fff3d6;
+  }
+  button.active {
+    border-color: var(--grass);
+    background: linear-gradient(180deg, #214d32, #153321);
+    color: #d9ffe6;
+  }
+  .btn-water { border-color: var(--water); }
+  .btn-fire  { border-color: var(--fire); }
+  .btn-grass { border-color: var(--grass); }
+  .btn-hurt  { border-color: var(--hurt); }
+  .btn-gem   { border-color: var(--gem); }
+  .btn-boss  { border-color: var(--boss); }
+  .btn-dred  { border-color: var(--dragon-red); }
+  .btn-dblue { border-color: var(--dragon-blue); }
+
+  .mix-row {
+    margin-top: auto;
+    padding-top: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--gold-dim);
+  }
+  .mix-row input[type="range"] { flex: 1; accent-color: var(--gold-dim); }
+
+  .meter {
+    display: flex;
+    gap: 3px;
+    height: 10px;
+    align-items: flex-end;
+  }
+  .meter span {
+    flex: 1;
+    height: 4px;
+    background: rgba(167,139,250,0.2);
+    transition: height 0.08s, background 0.08s;
+  }
+  .meter span.lit {
+    height: 10px;
+    background: var(--gem);
+    box-shadow: 0 0 6px rgba(167,139,250,0.7);
+  }
+
+  .kbd-hint {
+    margin-top: 18px;
+    padding: 13px 16px;
+    background: rgba(0,0,0,0.28);
+    border: 1px solid rgba(232,196,122,0.22);
+    font-size: 12.5px;
+    color: var(--muted);
+    line-height: 1.7;
+  }
+  kbd {
+    display: inline-block;
+    padding: 1px 6px;
+    margin: 0 2px;
+    background: #332920;
+    border: 1px solid var(--border);
+    color: var(--gold);
+    font-family: Consolas, monospace;
+    font-size: 12px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>⚔️ 幸存者原型 · 独立音效试听台 v0.2</h1>
+      <p class="sub">文件隔离于 <code>素材/音效/</code>，未改动游戏本体；本版已强化狼娘利爪锐度、重做女性受击娇喘、新增真龙变身龙吼与 BOSS 莉莉丝攻击三件套。</p>
+    </div>
+    <div class="master-bar">
+      <label for="masterVol">总音量</label>
+      <input id="masterVol" type="range" min="0" max="100" value="72" />
+      <span id="masterVal" class="vol-num">72%</span>
+      <button id="muteBtn">🔊 已开启</button>
+    </div>
+  </header>
+
+  <div class="grid">
+    <!-- 新增/重做置顶方便验收 -->
+    <!-- 5. 翠影利爪（锐利升级） -->
+    <section class="card updated">
+      <div class="card-head">
+        <span class="card-title">🌿 御三家③ · 翠影利爪（锐利版）</span>
+        <span class="tag new">已强化 · 7</span>
+      </div>
+      <p class="desc">加入 4.5k~9kHz 高频切割瞬态 + 窄带高速下扫 + 双失谐寒芒刃鸣，80ms 错峰双斩更锋利凌厉。</p>
+      <div class="btn-row">
+        <button class="btn-grass primary" id="btnClawDouble">锐利交叉双爪 (7)</button>
+        <button class="btn-grass" id="btnClawSingle">单段利爪</button>
+      </div>
+      <div class="mix-row">
+        <span>分轨音量</span>
+        <input type="range" min="0" max="150" value="100" data-mix="claw" />
+        <span data-mix-val="claw">100%</span>
+      </div>
+    </section>
+
+    <!-- 6. 主角受击（女性小声娇喘） -->
+    <section class="card updated">
+      <div class="card-head">
+        <span class="card-title">🌸 主角受击 · 女性小声娇喘</span>
+        <span class="tag new">已重做 · 8</span>
+      </div>
+      <p class="desc">基于 3 组女性口腔共振峰（F1/F2/F3）+ 柔和气声呼吸合成，含 3 种柔弱轻呼变体（连点可轮听），音量克制不刺耳。</p>
+      <div class="btn-row">
+        <button class="btn-hurt primary" id="btnHurt">小声娇喘受击 (8)</button>
+        <button class="btn-hurt" id="btnHurt3">轮听 3 种变体</button>
+      </div>
+      <div class="mix-row">
+        <span>分轨音量</span>
+        <input type="range" min="0" max="150" value="82" data-mix="hurt" />
+        <span data-mix-val="hurt">82%</span>
+      </div>
+    </section>
+
+    <!-- 8. 龙娘变身真龙龙吼 -->
+    <section class="card updated">
+      <div class="card-head">
+        <span class="card-title">🐉 稀有龙娘变身 · 真龙咆哮</span>
+        <span class="tag new">新增 · R / B</span>
+      </div>
+      <p class="desc">胸腔次低音 + 粗粝喉部颗粒调制 + 巨龙张口共振峰扫频；红龙带烈焰爆轰，蓝龙带清冽高亢冰晶碎裂尾韵。</p>
+      <div class="btn-row">
+        <button class="btn-dred primary" id="btnDragonRed">🔥 赤焰红龙吼 (R)</button>
+        <button class="btn-dblue primary" id="btnDragonBlue">❄️ 冰翼蓝龙吼 (B)</button>
+      </div>
+      <div class="mix-row">
+        <span>分轨音量</span>
+        <input type="range" min="0" max="150" value="100" data-mix="dragon" />
+        <span data-mix-val="dragon">100%</span>
+      </div>
+    </section>
+
+    <!-- 9. BOSS 莉莉丝攻击三件套 -->
+    <section class="card updated">
+      <div class="card-head">
+        <span class="card-title">☠️ BOSS 莉莉丝 · 攻击三件套</span>
+        <span class="tag new">新增 · C / V / X</span>
+      </div>
+      <p class="desc">精准对应现役机制：二阶段红轨举镰预警蓄力（0.72s）→ 过顶冥镰重斩与暗红斩波释放，以及血月弹幕环齐射。</p>
+      <div class="btn-row">
+        <button class="btn-boss primary" id="btnBossCombo">⚡ 蓄力 → 重斩连招 (X)</button>
+        <button class="btn-boss" id="btnBossCharge">举镰蓄力 (C)</button>
+        <button class="btn-boss" id="btnBossSlash">冥镰重斩 (V)</button>
+        <button class="btn-boss" id="btnBossBarrage">血月弹幕环</button>
+      </div>
+      <div class="mix-row">
+        <span>分轨音量</span>
+        <input type="range" min="0" max="150" value="100" data-mix="boss" />
+        <span data-mix-val="boss">100%</span>
+      </div>
+    </section>
+
+    <!-- 1. 拾取晶石升调连音 -->
+    <section class="card">
+      <div class="card-head">
+        <span class="card-title">💎 拾取晶石 · 升调连音</span>
+        <span class="tag">按键 1 / Q</span>
+      </div>
+      <p class="desc">连续拾取沿西幻魔晶五声音阶自动爬升（14 阶封顶，断连 0.58s 自动回落）；支持大晶石与圣金吸魂魔导石琶音。</p>
+      <div class="meter" id="gemMeter"></div>
+      <div class="btn-row">
+        <button class="btn-gem primary" id="btnGemSingle">单颗晶石 (1)</button>
+        <button class="btn-gem" id="btnGemLarge">大魔晶</button>
+        <button class="btn-gem" id="btnGemBurst">模拟连吸 14 颗 (Q)</button>
+        <button class="btn-gem" id="btnGemMagnet">圣金吸魂石</button>
+      </div>
+      <div class="mix-row">
+        <span>分轨音量</span>
+        <input type="range" min="0" max="150" value="90" data-mix="gem" />
+        <span data-mix-val="gem">90%</span>
+      </div>
+    </section>
+
+    <!-- 2. 命中反馈 -->
+    <section class="card">
+      <div class="card-head">
+        <span class="card-title">💥 武器命中 & 暴击</span>
+        <span class="tag">按键 2 / 3</span>
+      </div>
+      <p class="desc">短促肉感打击体 + 瞬态脆响 + 随机微变音高防听觉疲劳；内置 38ms 高频节流。</p>
+      <div class="btn-row">
+        <button class="primary" id="btnHit">普通命中 (2)</button>
+        <button id="btnCrit">暴击命中 (3)</button>
+        <button id="btnHitSwarm">模拟怪海乱战连击</button>
+      </div>
+      <div class="mix-row">
+        <span>分轨音量</span>
+        <input type="range" min="0" max="150" value="85" data-mix="hit" />
+        <span data-mix-val="hit">85%</span>
+      </div>
+    </section>
+
+    <!-- 3. 潮汐水炮 -->
+    <section class="card">
+      <div class="card-head">
+        <span class="card-title">💧 御三家① · 潮汐水炮</span>
+        <span class="tag">按键 4</span>
+      </div>
+      <p class="desc">水蓝史莱姆伴生武器：加压水流喷射风噪 + 错峰双气泡清脆上扬 + 柔和低频推力。</p>
+      <div class="btn-row">
+        <button class="btn-water primary" id="btnWater">发射水炮 (4)</button>
+        <button class="btn-water" id="btnWater3">连射 3 发</button>
+      </div>
+      <div class="mix-row">
+        <span>分轨音量</span>
+        <input type="range" min="0" max="150" value="95" data-mix="water" />
+        <span data-mix-val="water">95%</span>
+      </div>
+    </section>
+
+    <!-- 4. 烈焰火球 -->
+    <section class="card">
+      <div class="card-head">
+        <span class="card-title">🔥 御三家② · 烈焰火球</span>
+        <span class="tag">按键 5 / 6</span>
+      </div>
+      <p class="desc">赤红龙娘伴生武器：呼啸点火发射 + 范围爆燃冲击与火星噼啪。</p>
+      <div class="btn-row">
+        <button class="btn-fire primary" id="btnFireLaunch">发射火球 (5)</button>
+        <button class="btn-fire" id="btnFireBoom">命中爆燃 (6)</button>
+        <button class="btn-fire" id="btnFireCombo">发射 → 爆炸连播</button>
+      </div>
+      <div class="mix-row">
+        <span>分轨音量</span>
+        <input type="range" min="0" max="150" value="95" data-mix="fire" />
+        <span data-mix-val="fire">95%</span>
+      </div>
+    </section>
+
+    <!-- 7. 主角奔跑脚步 -->
+    <section class="card" style="grid-column: 1 / -1;">
+      <div class="card-head">
+        <span class="card-title">👟 主角奔跑脚步声（草地 / 墓园石板）</span>
+        <span class="tag">按键 9 / W 切换连跑</span>
+      </div>
+      <p class="desc">步频对齐主角 8 帧 @ 12.8fps 奔跑周期（每 0.312s 一步），左右脚交替微调音色。</p>
+      <div class="btn-row">
+        <button class="primary" id="btnRunGrass">▶ 连续奔跑 · 草地 (W)</button>
+        <button id="btnRunStone">▶ 连续奔跑 · 墓园石板</button>
+        <button id="btnStepGrass">单步 · 草地 (9)</button>
+        <button id="btnStepStone">单步 · 石板</button>
+      </div>
+      <div class="mix-row">
+        <span>脚步音量</span>
+        <input type="range" min="0" max="150" value="62" data-mix="footstep" />
+        <span data-mix-val="footstep">62%</span>
+      </div>
+    </section>
+  </div>
+
+  <div class="kbd-hint">
+    💡 <b>快捷键盘试听</b>：
+    <kbd>7</kbd> 锐利双爪 · <kbd>8</kbd> 女性受击娇喘 ·
+    <kbd>R</kbd> 红龙吼 · <kbd>B</kbd> 蓝龙吼 ·
+    <kbd>C</kbd> Boss 蓄力 · <kbd>V</kbd> Boss 冥镰重斩 · <kbd>X</kbd> Boss 连招 ·
+    <kbd>1</kbd>/<kbd>Q</kbd> 晶石 · <kbd>2</kbd>/<kbd>3</kbd> 命中/暴击 ·
+    <kbd>4</kbd> 水炮 · <kbd>5</kbd>/<kbd>6</kbd> 火球 · <kbd>9</kbd>/<kbd>W</kbd> 奔跑。<br/>
+    📌 注：女性人声娇喘和写实巨龙咆哮受限于纯波形合成，如果试听后你希望“真人动漫声优感”或“电影级龙吼”，保留现在接口不变，后续只需丢 1~2 个短 `.mp3` 干声文件即可无痛替换！
+  </div>
+</div>
+
+<script src="sfx_engine.js"></script>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+
+  // 初始化 14 格晶石连击条
+  const meter = $("gemMeter");
+  const bars = [];
+  for (let i = 0; i < 14; i++) {
+    const s = document.createElement("span");
+    meter.appendChild(s);
+    bars.push(s);
+  }
+  let meterTimer = null;
+  function showStreak(n) {
+    bars.forEach((b, idx) => b.classList.toggle("lit", idx <= n));
+    clearTimeout(meterTimer);
+    meterTimer = setTimeout(() => {
+      bars.forEach((b) => b.classList.remove("lit"));
+    }, 650);
+  }
+
+  // 总音量 & 静音
+  $("masterVol").addEventListener("input", (e) => {
+    const v = Number(e.target.value);
+    $("masterVal").textContent = v + "%";
+    SFX.setVolume(v / 100);
+  });
+  $("muteBtn").addEventListener("click", () => {
+    const next = !SFX.isEnabled();
+    SFX.setEnabled(next);
+    $("muteBtn").textContent = next ? "🔊 已开启" : "🔇 已静音";
+  });
+
+  // 各分轨音量滑块
+  document.querySelectorAll("input[data-mix]").forEach((el) => {
+    const k = el.getAttribute("data-mix");
+    const out = document.querySelector(`[data-mix-val="${k}"]`);
+    el.addEventListener("input", () => {
+      const v = Number(el.value);
+      SFX.mix[k] = v / 100;
+      if (out) out.textContent = v + "%";
+    });
+  });
+
+  // 按钮绑定
+  $("btnGemSingle").addEventListener("click", () => showStreak(SFX.playGem("small")));
+  $("btnGemLarge").addEventListener("click", () => showStreak(SFX.playGem("large")));
+  $("btnGemMagnet").addEventListener("click", () => showStreak(SFX.playGem("magnet")));
+  $("btnGemBurst").addEventListener("click", () => {
+    SFX.resetGemStreak();
+    for (let i = 0; i < 14; i++) {
+      setTimeout(() => showStreak(SFX.playGem(i === 13 ? "large" : "small")), i * 78);
+    }
+  });
+
+  $("btnHit").addEventListener("click", () => SFX.playHit({ crit: false }));
+  $("btnCrit").addEventListener("click", () => SFX.playHit({ crit: true }));
+  $("btnHitSwarm").addEventListener("click", () => {
+    for (let i = 0; i < 10; i++) {
+      setTimeout(() => SFX.playHit({ crit: i % 4 === 3 }), i * 68);
+    }
+  });
+
+  $("btnWater").addEventListener("click", () => SFX.playWaterCannon());
+  $("btnWater3").addEventListener("click", () => {
+    for (let i = 0; i < 3; i++) setTimeout(() => SFX.playWaterCannon(), i * 160);
+  });
+
+  $("btnFireLaunch").addEventListener("click", () => SFX.playFireballLaunch());
+  $("btnFireBoom").addEventListener("click", () => SFX.playFireballExplode());
+  $("btnFireCombo").addEventListener("click", () => {
+    SFX.playFireballLaunch();
+    setTimeout(() => SFX.playFireballExplode(), 340);
+  });
+
+  $("btnClawDouble").addEventListener("click", () => SFX.playClawSlash(true));
+  $("btnClawSingle").addEventListener("click", () => SFX.playClawSlash(false));
+
+  $("btnHurt").addEventListener("click", () => SFX.playHeroHurt());
+  $("btnHurt3").addEventListener("click", () => {
+    for (let i = 0; i < 3; i++) setTimeout(() => SFX.playHeroHurt(), i * 420);
+  });
+
+  $("btnDragonRed").addEventListener("click", () => SFX.playDragonRoar("red"));
+  $("btnDragonBlue").addEventListener("click", () => SFX.playDragonRoar("blue"));
+
+  $("btnBossCharge").addEventListener("click", () => SFX.playBossScytheCharge());
+  $("btnBossSlash").addEventListener("click", () => SFX.playBossScytheSlash());
+  $("btnBossBarrage").addEventListener("click", () => SFX.playBossBarrage());
+  $("btnBossCombo").addEventListener("click", () => {
+    SFX.playBossScytheCharge();
+    setTimeout(() => SFX.playBossScytheSlash(), 720);
+  });
+
+  // 奔跑脚步连续试听
+  let runTimer = null;
+  let runSurface = null;
+  function stopRun() {
+    if (runTimer) { clearInterval(runTimer); runTimer = null; }
+    runSurface = null;
+    $("btnRunGrass").classList.remove("active");
+    $("btnRunStone").classList.remove("active");
+    $("btnRunGrass").textContent = "▶ 连续奔跑 · 草地 (W)";
+    $("btnRunStone").textContent = "▶ 连续奔跑 · 墓园石板";
+  }
+  function toggleRun(surf) {
+    if (runTimer && runSurface === surf) {
+      stopRun();
+      return;
+    }
+    stopRun();
+    runSurface = surf;
+    SFX.playFootstep(surf);
+    runTimer = setInterval(() => SFX.playFootstep(surf), 312);
+    if (surf === "grass") {
+      $("btnRunGrass").classList.add("active");
+      $("btnRunGrass").textContent = "⏹ 停止奔跑 · 草地 (W)";
+    } else {
+      $("btnRunStone").classList.add("active");
+      $("btnRunStone").textContent = "⏹ 停止奔跑 · 墓园石板";
+    }
+  }
+  $("btnRunGrass").addEventListener("click", () => toggleRun("grass"));
+  $("btnRunStone").addEventListener("click", () => toggleRun("stone"));
+  $("btnStepGrass").addEventListener("click", () => SFX.playFootstep("grass"));
+  $("btnStepStone").addEventListener("click", () => SFX.playFootstep("stone"));
+
+  // 键盘快捷键
+  window.addEventListener("keydown", (e) => {
+    if (e.repeat) return;
+    const k = e.key.toLowerCase();
+    if (k === "1") $("btnGemSingle").click();
+    else if (k === "q") $("btnGemBurst").click();
+    else if (k === "2") $("btnHit").click();
+    else if (k === "3") $("btnCrit").click();
+    else if (k === "4") $("btnWater").click();
+    else if (k === "5") $("btnFireLaunch").click();
+    else if (k === "6") $("btnFireBoom").click();
+    else if (k === "7") $("btnClawDouble").click();
+    else if (k === "8") $("btnHurt").click();
+    else if (k === "9") $("btnStepGrass").click();
+    else if (k === "w") toggleRun(runSurface === "stone" ? "stone" : "grass");
+    else if (k === "r") $("btnDragonRed").click();
+    else if (k === "b") $("btnDragonBlue").click();
+    else if (k === "c") $("btnBossCharge").click();
+    else if (k === "v") $("btnBossSlash").click();
+    else if (k === "x") $("btnBossCombo").click();
+  });
+})();
+</script>
+</body>
+</html>
