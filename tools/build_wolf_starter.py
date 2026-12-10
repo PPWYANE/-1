@@ -1,8 +1,8 @@
 """切图并归一化御三家「苍翠狼娘」精灵帧（128x128 RGBA，0白边，统一脚底基线与等比缩放）。
 
 输入原图：
-- 素材/宠物素材/狼娘原图/wolf_idle_atk_sheet.jpg (2x4: Row0=idle 0..3, Row1=atk 0..3)
-- 素材/宠物素材/狼娘原图/wolf_walk_sheet.jpg     (2x4: Row0=walk 0..3)
+- 素材/宠物素材/御三家/苍翠狼娘/wolf_idle_atk_sheet.jpg (2x4: Row0=idle 0..3, Row1=atk 0..3)
+- 素材/宠物素材/御三家/苍翠狼娘/wolf_walk_sheet.jpg     (2x4: Row0=walk 0..3)
 
 输出（128x128 RGBA）：
 - game/assets/enemy_wolf_0..3.png
@@ -15,7 +15,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 ROOT = Path(r"E:\workbuddy")
-SRC_DIR = ROOT / "素材" / "宠物素材" / "狼娘原图"
+SRC_DIR = ROOT / "素材" / "宠物素材" / "御三家" / "苍翠狼娘"
 ASSETS = ROOT / "game" / "assets"
 TMP = ROOT / "_tmp"
 TMP.mkdir(exist_ok=True)

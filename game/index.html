@@ -603,7 +603,7 @@
   <div class="menu-shell">
     <h1>幸存者原型</h1>
     <div class="sub">轻奇幻生存远征 · WASD / 左键点击移动 · 自动攻击 · 双角色构筑 · 每5分钟Boss</div>
-<div class="ver-badge" id="verBadge">v0.47.0</div>
+<div class="ver-badge" id="verBadge">v0.51.0</div>
     <div class="stages" id="stageList"></div>
     <div class="sub menu-foot">选关后先选角色 · 目标存活 15 分钟 · ESC 暂停</div>
   </div>
@@ -690,7 +690,7 @@
 // ============================================================
 // 配置
 // ============================================================
-const GAME_VERSION = "v0.47.0";
+const GAME_VERSION = "v0.51.0";
 const CFG = {
   TILE: 40, PLAYER_BASE_SPEED: 200, PLAYER_BASE_HP: 160,
   // 地图尺寸必须是场景地砖（128）的整数倍，否则边缘会出现半格
@@ -716,11 +716,11 @@ const ASSET_URL = (name) =>
 // ============================================================
 // 素材（角色精灵图）
 // 由 tools/build_sprites.py 从 素材/侧面.jpg、背面.jpg 生成：
-// 白底已剥离、切成 12 帧、统一 128x128 且脚底对齐
+// 白底已剥离、切成 8 帧、统一 128x128 且脚底对齐
 // 只有「侧面」和「背面」两套；向下移动复用侧面（美术上没有正面帧）
 // ============================================================
 const HERO = {
-  FRAMES: 12,
+  FRAMES: 8,
   IDLE: null,              // assets/hero_idle.png（正面待机立绘）
   SETS: { side: [], back: [] },
   SHAD: { idle: null, side: [], back: [] },
@@ -2820,15 +2820,15 @@ function buildWorldMap(stage) {
 const ENEMY_SPR = {
   FRAMES: 6,            // 默认帧数（史莱姆 / 猫娘都是 6 帧）
   FRAMES_BY: {
-    wolf: 8, spider: 5, rare_spider: 5,
-    starter_slime: 4, starter_dragon: 24,
+    wolf: 16, spider: 5, rare_spider: 5,
+    starter_slime: 8, starter_dragon: 24,
     dragon_blue: 16, rare_dragon_blue: 16, dragon_red: 16, calamity: 8,
   },
   // 按种族覆盖播放速度（每秒推进多少帧）。缺省 9（≈111ms/帧）。
   // 龙娘原 GIF 都是 100ms/帧，按 9 播会慢 11%，跑动显得拖沓
   RATE: {
-    wolf: 9, devil: 9.5, rare_devil: 9.5,
-    starter_slime: 9, starter_dragon: 24,
+    wolf: 22, devil: 9.5, rare_devil: 9.5,
+    starter_slime: 12, starter_dragon: 24,
     spider: 9.5, rare_spider: 9.5,
     dragon_blue: 10, rare_dragon_blue: 10, dragon_red: 10, calamity: 7.5,
   },
@@ -3185,15 +3185,15 @@ const STARTER_PETS = {
 
 const PET_ANIM = {
   IDLE_FRAMES: {
-    dragon: 8, dragon_blue: 8, wolf: 8,
-    starter_slime: 4, starter_dragon: 24,
+    dragon: 8, dragon_blue: 8, wolf: 16,
+    starter_slime: 16, starter_dragon: 24,
     rare_slime: 4, rare_cat: 4, rare_devil: 4, rare_spider: 4,
     rare_dragon_blue: 8, rare_dragon_red: 8,
   },
   // 龙娘待机扇翅放缓至 5.2 fps（约 1.5 秒一轮从容呼吸扇翅），避免高频急促扇动
   IDLE_RATE:   {
-    dragon: 5.2, dragon_blue: 5.2, wolf: 7.5,
-    starter_slime: 5.5, starter_dragon: 21,
+    dragon: 5.2, dragon_blue: 5.2, wolf: 14,
+    starter_slime: 15, starter_dragon: 22,
     rare_slime: 5.5, rare_cat: 5.5, rare_devil: 5.5, rare_spider: 5.5, rare_dragon_blue: 5.2,
     rare_dragon_red: 5.2,
   },
@@ -3245,16 +3245,51 @@ const PET_ANIM = {
   _tried: false,
 };
 const PET_HOVER_CFG = {
-  starter_dragon: { baseLift: 18, bobAmp: 6.5, bobSpeed: 3.8 },
+  starter_dragon: { baseLift: 19, bobAmp: 8.5, phaseOffset: -0.55 * Math.PI },
 };
 function tamerPetHoverCfg(pet) {
   return pet && pet.kind ? PET_HOVER_CFG[pet.kind] || null : null;
 }
-function tamerPetHoverLift(pet, nowMs) {
+function tamerPetHoverPhase(pet) {
+  const cfg = tamerPetHoverCfg(pet);
+  if (!cfg) return 0;
+  const tau = Math.PI * 2;
+  let phase;
+  if (pet.animState === "walk") {
+    const n = Math.max(1, sprFrames(pet.sprite) || 24);
+    phase = ((Math.abs(pet.animT || 0) % n) / n) * tau;
+  } else if (pet.animState === "idle") {
+    const n = Math.max(1, petIdleFrames(pet.animKey) || 24);
+    const wrappedFrame = (((pet.idleT || 0) % n) + n) % n;
+    phase = (wrappedFrame / n) * tau;
+  } else {
+    phase = Number.isFinite(pet._lastHoverPhase) ? pet._lastHoverPhase : 0;
+  }
+  pet._lastHoverPhase = phase;
+  return phase;
+}
+function tamerPetHoverLift(pet) {
   const cfg = tamerPetHoverCfg(pet);
   return cfg
-    ? cfg.baseLift + Math.sin(nowMs / 1000 * cfg.bobSpeed + pet.animT * 0.7) * cfg.bobAmp
+    ? cfg.baseLift + Math.sin(tamerPetHoverPhase(pet) + cfg.phaseOffset) * cfg.bobAmp
     : 0;
+}
+function tamerPetSetHoverAnimState(pet, nextState) {
+  if (!pet || pet.animState === nextState) return;
+  const cfg = tamerPetHoverCfg(pet);
+  const phase = cfg ? tamerPetHoverPhase(pet) : 0;
+  if (cfg) {
+    const tau = Math.PI * 2;
+    if (nextState === "walk") {
+      const n = Math.max(1, sprFrames(pet.sprite) || 24);
+      pet.animT = (phase / tau) * n;
+    } else if (nextState === "idle") {
+      const n = Math.max(1, petIdleFrames(pet.animKey) || 24);
+      pet.idleT = (phase / tau) * n;
+    }
+    pet._lastHoverPhase = phase;
+  }
+  pet.animState = nextState;
 }
 function tamerPetUpdateHoverTilt(pet, vx, dt) {
   if (!tamerPetHoverCfg(pet)) return;
@@ -4222,8 +4257,8 @@ class Player {
         this.dir = dy < 0 ? "up" : "down";
       }
       // 跑步播放速率跟随实际移速（角色越快步频越快）
-      // 12 帧跑步素材按 19 fps 推进，与旧版 6 帧 @ 9.5 fps 的完整循环时长一致
-      this.animT += dt * (moveDist / Math.max(dt, 1e-4) / 200) * 19;
+      // 8 帧跑步素材按 12.8 fps 推进，保持 8 / 12.8 = 0.625s 的完整循环时长
+      this.animT += dt * (moveDist / Math.max(dt, 1e-4) / 200) * 12.8;
     } else {
       this.animT += dt * 1.2; // 待机呼吸用
     }
@@ -4551,7 +4586,7 @@ class TamerPet {
   startAttack(target, game) {
     this.attackCd = this.effCd(game.player);
     this.atkTimer = this.atkDur;
-    this.animState = "atk";
+    tamerPetSetHoverAnimState(this, "atk");
     this.facing = target.x < this.x ? -1 : 1;
     this.pendingAttack = {
       type: this.attackType === "melee" ? "melee" : "ranged",
@@ -4570,6 +4605,11 @@ class TamerPet {
   }
   update(dt, game) {
     const p = game.player;
+    if (this.animState === "atk") {
+      const phase = Number.isFinite(this._lastHoverPhase)
+        ? this._lastHoverPhase : tamerPetHoverPhase(this);
+      this._lastHoverPhase = (phase + Math.max(0, dt) * Math.PI * 0.6) % (Math.PI * 2);
+    }
     if ((game.showcaseV043 || game.showcaseV044) && this._showcaseSlot) {
       this.x = p.x + this._showcaseSlot.x;
       this.y = p.y + this._showcaseSlot.y;
@@ -4582,10 +4622,10 @@ class TamerPet {
       const phase = (game.elapsed + (this._showcaseSlot.phase || 0)) % 5.2;
       if (phase > 4.72) {
         const progress = Math.min(1, (phase - 4.72) / this.atkDur);
-        this.animState = "atk";
+        tamerPetSetHoverAnimState(this, "atk");
         this.atkTimer = Math.max(0.01, this.atkDur * (1 - progress));
       } else {
-        this.animState = "idle";
+        tamerPetSetHoverAnimState(this, "idle");
         this.atkTimer = 0;
       }
       return;
@@ -4602,10 +4642,10 @@ class TamerPet {
       const attackPhase = (game.elapsed + 0.7) % 3.6;
       if (attackPhase > 3.12) {
         const progress = Math.min(1, (attackPhase - 3.12) / this.atkDur);
-        this.animState = "atk";
+        tamerPetSetHoverAnimState(this, "atk");
         this.atkTimer = Math.max(0.01, this.atkDur * (1 - progress));
       } else {
-        this.animState = "idle";
+        tamerPetSetHoverAnimState(this, "idle");
         this.atkTimer = 0;
       }
       return;
@@ -4628,7 +4668,7 @@ class TamerPet {
       this.pendingAttack = null;
       this.atkTimer = 0;
       this.rushTimer = 0;
-      this.animState = "walk";
+      tamerPetSetHoverAnimState(this, "walk");
     }
 
     // 索敌中心永远是主角，而不是已经扑出去的宠物本体。这样狼娘
@@ -4712,7 +4752,7 @@ class TamerPet {
     }
     if (this.atkTimer > 0) {
       this.atkTimer = Math.max(0, this.atkTimer - dt);
-      this.animState = "atk";
+      tamerPetSetHoverAnimState(this, "atk");
       const atk = this.pendingAttack;
       if (atk && !atk.fired) {
         let aimTarget = atk.target;
@@ -4730,9 +4770,9 @@ class TamerPet {
       }
       if (this.atkTimer <= 0) this.pendingAttack = null;
     } else if (this.bodyMoving) {
-      this.animState = "walk";
+      tamerPetSetHoverAnimState(this, "walk");
     } else {
-      this.animState = "idle";
+      tamerPetSetHoverAnimState(this, "idle");
     }
     if (!this.animKey && !this.bodyMoving) this.animT += dt * 2.2;
   }
@@ -4797,7 +4837,7 @@ class TamerPet {
     } else if (animFamily === "devil" || animFamily === "spider") {
       sx = this.x + this.facing * 18; sy = this.y - 12;
     }
-    if (tamerPetHoverCfg(this)) sy -= tamerPetHoverLift(this, performance.now());
+    if (tamerPetHoverCfg(this)) sy -= tamerPetHoverLift(this);
     const ang = target ? Math.atan2(target.y - sy, target.x - sx)
       : (this.facing > 0 ? 0 : Math.PI);
     const type = this.attackType;
@@ -6962,7 +7002,7 @@ class Game {
       const sc = D / sh.W;
       const groundY = (pet.y + ENEMY_SPR.FEET_OFFSET) - D * 0.985 + sh.fy * sc;
       const hoverCfg = tamerPetHoverCfg(pet);
-      const lift = tamerPetHoverLift(pet, performance.now());
+      const lift = tamerPetHoverLift(pet);
       const hoverT = hoverCfg
         ? Math.max(0, Math.min(1,
           (lift - hoverCfg.baseLift + hoverCfg.bobAmp) / (hoverCfg.bobAmp * 2)))
@@ -7268,7 +7308,7 @@ class Game {
       const petAnim = getTamerPetAnimFrame(pet);
       const footAnchor = tamerPetFootAnchor(pet, petAnim);
       const hoverCfg = tamerPetHoverCfg(pet);
-      const lift = tamerPetHoverLift(pet, now);
+      const lift = tamerPetHoverLift(pet);
       const hoverT = hoverCfg
         ? Math.max(0, Math.min(1,
           (lift - hoverCfg.baseLift + hoverCfg.bobAmp) / (hoverCfg.bobAmp * 2)))

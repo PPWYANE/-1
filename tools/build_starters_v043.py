@@ -15,7 +15,8 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 ROOT = Path(r"E:\workbuddy")
-SRC_DIR = ROOT / "素材" / "宠物素材" / "御三家重构原图"
+SRC_SLIME = ROOT / "素材" / "宠物素材" / "御三家" / "水蓝史莱姆"
+SRC_DRAGON = ROOT / "素材" / "宠物素材" / "御三家" / "赤红龙娘"
 ASSETS = ROOT / "game" / "assets"
 TMP = ROOT / "_tmp"
 TMP.mkdir(exist_ok=True)
@@ -144,8 +145,8 @@ def place_normalized(cell_rgba: Image.Image, scale: float, foot_y: int = 122, cx
 
 
 def build_slime():
-    idle_atk = Image.open(SRC_DIR / "starter_slime_idle_atk.jpg")
-    walk_path = SRC_DIR / "starter_slime_walk.jpg"
+    idle_atk = Image.open(SRC_SLIME / "starter_slime_idle_atk.jpg")
+    walk_path = SRC_SLIME / "starter_slime_walk.jpg"
     idle_raw, atk_raw = split_two_rows(idle_atk)
     idle_clean = split_row_by_gutters(remove_white_bg_flood(idle_raw), 4)
     atk_clean = split_row_by_gutters(remove_white_bg_flood(atk_raw), 4)
@@ -207,7 +208,7 @@ def clear_enclosed_white_pockets(rgba: Image.Image, thresh: int = 236, min_area:
 
 
 def build_dragon():
-    hover_atk = Image.open(SRC_DIR / "starter_dragon_hover_atk.jpg")
+    hover_atk = Image.open(SRC_DRAGON / "starter_dragon_hover_atk.jpg")
     idle_raw, atk_raw = split_two_rows(hover_atk)
     idle_clean = split_row_by_gutters(clear_enclosed_white_pockets(remove_white_bg_flood(idle_raw)), 4)
     atk_clean = split_row_by_gutters(clear_enclosed_white_pockets(remove_white_bg_flood(atk_raw)), 4)

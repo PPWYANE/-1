@@ -9,9 +9,9 @@ from PIL import Image, ImageDraw
 
 ROOT = Path(r"E:\workbuddy")
 ASSETS = ROOT / "game" / "assets"
-BRAIN = Path(r"C:\Users\Pwyane\.gemini\antigravity\brain\d0ab0842-8cb1-4964-ab25-b5f961205f99")
-STARTER_SRC = ROOT / "素材" / "宠物素材" / "御三家重构原图"
-WOLF_SRC = ROOT / "素材" / "宠物素材" / "狼娘原图"
+SLIME_SRC = ROOT / "素材" / "宠物素材" / "御三家" / "水蓝史莱姆"
+DRAGON_SRC = ROOT / "素材" / "宠物素材" / "御三家" / "赤红龙娘"
+WOLF_SRC = ROOT / "素材" / "宠物素材" / "御三家" / "苍翠狼娘"
 TMP = ROOT / "_tmp"
 TMP.mkdir(exist_ok=True)
 
@@ -154,16 +154,10 @@ def place_normalized(cell_rgba: Image.Image, scale: float, foot_y: int = 122, cx
 
 
 def main():
-    # 1) 归档原图
-    dragon_src = BRAIN / "crimson_dragon_girl_sheet_v2_1796731130205.jpg"
-    slime_walk_src = BRAIN / "starter_slime_walk_sheet_1796731064940.jpg"
-    wolf_idle_src = BRAIN / "pet_wolf_idle_8frame_sheet_v3_1796731118729.jpg"
-    wolf_walk_src = BRAIN / "pet_wolf_walk_8frame_sheet_1796731182905.jpg"
-
-    (STARTER_SRC / "starter_dragon_v044_origstyle.jpg").write_bytes(dragon_src.read_bytes())
-    (STARTER_SRC / "starter_slime_walk_v044.jpg").write_bytes(slime_walk_src.read_bytes())
-    (WOLF_SRC / "wolf_idle_8f_v044.jpg").write_bytes(wolf_idle_src.read_bytes())
-    (WOLF_SRC / "wolf_walk_8f_v044.jpg").write_bytes(wolf_walk_src.read_bytes())
+    dragon_src = DRAGON_SRC / "starter_dragon_v044_origstyle.jpg"
+    slime_walk_src = SLIME_SRC / "starter_slime_walk_v044.jpg"
+    wolf_idle_src = WOLF_SRC / "wolf_idle_8f_v044.jpg"
+    wolf_walk_src = WOLF_SRC / "wolf_walk_8f_v044.jpg"
 
     # 2) 原画风漂浮红龙娘 (4 fly + 4 idle + 4 atk)
     d_r0, d_r1 = split_two_rows(Image.open(dragon_src))

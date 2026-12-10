@@ -4,7 +4,7 @@
 2. 御三家原画风浮空赤红龙娘（starter_dragon）：由 8 帧升级为 **16 帧** 悬停 + **16 帧** 飞行
    （基于高清原图 4 个关键翼态 + C1 连续 smoothstep 翼根柔顺弯曲与正弦翼拍律动，头角五官 100% 锁定锐利）。
 
-安全规则：首次运行自动将原始 6 帧主角备份至 `素材/主角备份_6帧/`，重复运行永远从备份源重新插值（幂等）。
+安全规则：首次运行自动将原始 6 帧主角备份至 `素材/主角素材/旧版6帧备份/`，重复运行永远从备份源重新插值（幂等）。
 """
 import math
 from collections import deque
@@ -14,8 +14,8 @@ from PIL import Image, ImageDraw
 
 ROOT = Path(r"E:\workbuddy")
 ASSETS = ROOT / "game" / "assets"
-HERO_BAK = ROOT / "素材" / "主角备份_6帧"
-DRAGON_SRC = ROOT / "素材" / "宠物素材" / "御三家重构原图" / "starter_dragon_v044_origstyle.jpg"
+HERO_BAK = ROOT / "素材" / "主角素材" / "旧版6帧备份"
+DRAGON_SRC = ROOT / "素材" / "宠物素材" / "御三家" / "赤红龙娘" / "starter_dragon_v044_origstyle.jpg"
 TMP = ROOT / "_tmp"
 TMP.mkdir(exist_ok=True)
 

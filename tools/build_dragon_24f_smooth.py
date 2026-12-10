@@ -18,7 +18,7 @@ from PIL import Image, ImageDraw
 
 ROOT = Path(r"E:\workbuddy")
 ASSETS = ROOT / "game" / "assets"
-SRC = ROOT / "素材" / "宠物素材" / "御三家重构原图" / "starter_dragon_v044_origstyle.jpg"
+SRC = ROOT / "素材" / "宠物素材" / "御三家" / "赤红龙娘" / "starter_dragon_v044_origstyle.jpg"
 TMP = ROOT / "_tmp"
 TMP.mkdir(exist_ok=True)
 
